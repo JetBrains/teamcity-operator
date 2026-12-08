@@ -2,6 +2,8 @@ package resource
 
 import (
 	"fmt"
+	"strings"
+
 	. "git.jetbrains.team/tch/teamcity-operator/api/v1beta1"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -11,7 +13,6 @@ import (
 	v12 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
-	"strings"
 )
 
 var _ = Describe("StatefulSet", func() {
@@ -93,6 +94,7 @@ var _ = Describe("StatefulSet", func() {
 			statefulSet := stsObject.(*v1.StatefulSet)
 			xmxValue := XmxValueCalculator(xmxPercentage, builder.Instance.Spec.MainNode.Spec.Requests.Memory().Value())
 			datadirPath := Instance.DataDirPath()
+			nodeName := Instance.Spec.MainNode.Name
 
 			dataPath := v12.EnvVar{
 				Name:  "TEAMCITY_DATA_PATH",
@@ -119,7 +121,7 @@ var _ = Describe("StatefulSet", func() {
 
 			logsPath := v12.EnvVar{
 				Name:  "TEAMCITY_LOGS_PATH",
-				Value: fmt.Sprintf("%s/%s", datadirPath, "logs"),
+				Value: fmt.Sprintf("%s/logs/%s", datadirPath, nodeName),
 			}
 
 			memOpts := v12.EnvVar{
