@@ -11,6 +11,8 @@ OPERATOR_NS="teamcity-operator-system"
 DEPLOYMENT="teamcity-operator-controller-manager"
 NS_PREFIX="upgrade"
 
+EXPECTED_ROLLOUT="${EXPECTED_ROLLOUT:-$([ -f "${projectdir}/test/e2e/expected-rollout" ] && echo 1 || echo 0)}"
+
 workdir="$(mktemp -d)"
 trap 'rm -rf "${workdir}"' EXIT
 
@@ -56,6 +58,28 @@ snapshot() {
     "${KUBECTL}" -n "${ns}" get pods -o jsonpath='{range .items[*]}pod/{.metadata.name} uid={.metadata.uid}{"\n"}{end}'
     "${KUBECTL}" -n "${ns}" get pvc -o jsonpath='{range .items[*]}pvc/{.metadata.name} uid={.metadata.uid}{"\n"}{end}'
   } | sort
+}
+
+identities() { sed -E 's/ gen=[0-9]+ rev=[^ ]+//' "$1" | sort; }
+
+check_upgrade() {
+  local before="$1" after="$2"
+  if [ "${EXPECTED_ROLLOUT}" != 1 ]; then
+    diff -u "${before}" "${after}"
+    return
+  fi
+  local lost rolled
+  lost="$(comm -23 <(identities "${before}") <(identities "${after}"))"
+  if [ -n "${lost}" ]; then
+    printf '%s\n' "${lost}"
+    echo "objects were lost or recreated"
+    return 1
+  fi
+  rolled="$(comm -23 <(sort "${before}") <(sort "${after}") | grep '^sts/' || true)"
+  if [ -z "${rolled}" ]; then
+    echo "expected rollout did not happen: remove test/e2e/expected-rollout"
+    return 1
+  fi
 }
 
 if ! git -C "${projectdir}" rev-parse -q --verify "refs/tags/${OLD_REF}^{commit}" >/dev/null; then
@@ -113,11 +137,11 @@ log "checking that the upgrade left ${#stable[@]} TeamCity installations untouch
 failed=0
 for ns in "${stable[@]}"; do
   snapshot "${ns}" > "${workdir}/${ns}.c"
-  if diff -u "${workdir}/${ns}.b" "${workdir}/${ns}.c" > "${workdir}/${ns}.diff"; then
+  if check_upgrade "${workdir}/${ns}.b" "${workdir}/${ns}.c" > "${workdir}/${ns}.diff"; then
     printf '  ok   %s\n' "${ns}"
   else
     printf '  FAIL %s changed after the upgrade:\n' "${ns}"
-    sed -n '3,$p' "${workdir}/${ns}.diff" | sed 's/^/         /'
+    sed -e '/^--- /d' -e '/^+++ /d' "${workdir}/${ns}.diff" | sed 's/^/         /'
     failed=1
   fi
 done
