@@ -32,6 +32,21 @@ var _ = Describe("Secondary StatefulSet", func() {
 				Expect(statefulSet.Namespace).To(Equal(TeamCityNamespace))
 			}
 		})
+		It("sets a separate log directory for each secondary node", func() {
+			objectList, err := DefaultSecondaryStatefulSetBuilder.BuildObjectList()
+			Expect(err).NotTo(HaveOccurred())
+			desiredSecondaryNodes := getSecondaryNodes()
+			Expect(objectList).To(HaveLen(len(desiredSecondaryNodes)))
+
+			for id, object := range objectList {
+				Expect(DefaultSecondaryStatefulSetBuilder.Update(object)).To(Succeed())
+				statefulSet := object.(*v1.StatefulSet)
+				envVars := statefulSet.Spec.Template.Spec.Containers[0].Env
+				logsPathIdx := slices.IndexFunc(envVars, func(v v12.EnvVar) bool { return v.Name == "TEAMCITY_LOGS_PATH" })
+				Expect(logsPathIdx).To(BeNumerically(">=", 0))
+				Expect(envVars[logsPathIdx].Value).To(Equal(Instance.DataDirPath() + "/logs/" + desiredSecondaryNodes[id].Name))
+			}
+		})
 		It("adds default labels", func() {
 			objectList, err := DefaultSecondaryStatefulSetBuilder.BuildObjectList()
 			Expect(err).NotTo(HaveOccurred())
