@@ -1,0 +1,1 @@
+default TEAMCITY_LOGS_PATH changes to <dataDir>/logs/<nodeName>, which rolls every node once
