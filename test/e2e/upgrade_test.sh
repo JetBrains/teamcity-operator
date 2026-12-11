@@ -75,7 +75,7 @@ check_upgrade() {
     echo "objects were lost or recreated"
     return 1
   fi
-  rolled="$(comm -23 <(sort "${before}") <(sort "${after}") | grep '^sts/' || true)"
+  rolled="$(comm -13 <(sort "${before}") <(sort "${after}") | grep '^sts/' || true)"
   if [ -z "${rolled}" ]; then
     echo "expected rollout did not happen: remove test/e2e/expected-rollout"
     return 1
