@@ -610,6 +610,25 @@ var _ = Describe("StatefulSet", func() {
 			Expect(statefulSetLabels["app.kubernetes.io/name"]).ToNot(Equal(providedLabels["app.kubernetes.io/name"]))
 		})
 	})
+	Context("TeamCity with serviceName", func() {
+		BeforeEach(func() {
+			BeforeEachBuild(func(teamcity *TeamCity) {
+				teamcity.Spec.MainNode.Spec.ServiceName = "main-headless-svc"
+			})
+		})
+		It("sets rootURL in TEAMCITY_SERVER_OPTS with serviceName", func() {
+			obj, err := DefaultStatefulSetBuilder.BuildObjectList()
+			Expect(err).NotTo(HaveOccurred())
+			Expect(DefaultStatefulSetBuilder.Update(obj[0])).To(Succeed())
+			statefulSet := obj[0].(*v1.StatefulSet)
+			env := statefulSet.Spec.Template.Spec.Containers[0].Env
+			serverOptsIndex := slices.IndexFunc(env, func(envVar v12.EnvVar) bool {
+				return envVar.Name == "TEAMCITY_SERVER_OPTS"
+			})
+			Expect(serverOptsIndex).To(BeNumerically(">=", 0))
+			Expect(env[serverOptsIndex].Value).To(ContainSubstring("-Dteamcity.server.rootURL=http://$(POD_NAME).main-headless-svc.$(POD_NAMESPACE).svc"))
+		})
+	})
 	Context("TeamCity with service account", func() {
 		BeforeEach(func() {
 			BeforeEachBuild(func(teamcity *TeamCity) {
