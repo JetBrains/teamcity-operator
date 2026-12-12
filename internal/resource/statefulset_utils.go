@@ -2,13 +2,14 @@ package resource
 
 import (
 	"fmt"
+	"strings"
+
 	. "git.jetbrains.team/tch/teamcity-operator/api/v1beta1"
 	v1 "k8s.io/api/apps/v1"
 	v12 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/utils/pointer"
-	"strings"
 )
 
 const (
@@ -54,7 +55,7 @@ func DefaultEnvironmentVariableBuilder(nodeName string, xmxValue string, dataDir
 		PodNameEnvVariableBuilder(),
 		PodNamespaceEnvVariableBuilder(),
 		DataDirPathEnvVar(dataDirPath),
-		LogDirPathEnvVar(dataDirPath),
+		LogDirPathEnvVar(dataDirPath, nodeName),
 		ServerMemOptsEnvVar(xmxValue),
 		ServerOptsEnvVar(dataDirPath, nodeName, extraServerOpts),
 	}
@@ -67,10 +68,10 @@ func DataDirPathEnvVar(dataDirPath string) v12.EnvVar {
 	}
 }
 
-func LogDirPathEnvVar(dataDirPath string) v12.EnvVar {
+func LogDirPathEnvVar(dataDirPath string, nodeName string) v12.EnvVar {
 	return v12.EnvVar{
 		Name:  "TEAMCITY_LOGS_PATH",
-		Value: fmt.Sprintf("%s%s", dataDirPath, "/logs"),
+		Value: fmt.Sprintf("%s%s%s", dataDirPath, "/logs/", nodeName),
 	}
 }
 
