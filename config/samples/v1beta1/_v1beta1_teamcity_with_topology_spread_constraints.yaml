@@ -4,6 +4,10 @@
 # spread across topology domains. With multiple nodes, this keeps them from
 # landing on the same host or in the same zone, depending on the topology key.
 #
+# Every node pod is labeled app.kubernetes.io/name: <metadata.name>, so the
+# labelSelector below must use the name of your TeamCity resource. If you rename
+# the resource, change the selector too, or nothing will be spread.
+#
 # Apply:
 #   kubectl apply -f config/samples/v1beta1/_v1beta1_teamcity_with_topology_spread_constraints.yaml
 apiVersion: jetbrains.com/v1beta1
