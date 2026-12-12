@@ -5,7 +5,7 @@ object OfflineTestSteps {
     const val hermetoImage =
         "ghcr.io/hermetoproject/hermeto@sha256:b941a5258887a47deb3d741fa4a3183ec7ec3a99c1c4d0be9aa10c1d15fe0b9a"
     const val goImage =
-        "golang@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea"
+        "golang@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f"
 
     private const val govulncheckVersion = "v1.10.0"
     private const val goLicensesVersion = "v2.0.1"
